@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#123b2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Football Golf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Football Golf</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#0b241c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#123b2c,#071b15);display:flex;justify-content:center}
+main{width:min(100%,900px);padding:16px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:clamp(23px,5vw,34px);margin:0;font-weight:950;letter-spacing:-1px}
+.sub{font-size:11px;letter-spacing:2px;color:#b9d5c5;font-weight:800}
+.coins,.panel{background:#153b2d;border:1px solid #38634d;border-radius:16px;padding:13px}
+button{border:0;border-radius:12px;padding:12px 14px;font-weight:900;font-size:15px;cursor:pointer}
+.primary{background:#c1f35b;color:#17351f}.secondary{background:#285340;color:white;border:1px solid #50775e}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.hero{text-align:center;padding:25px 12px;background:linear-gradient(145deg,#1e7545,#a6d83c);border-radius:14px;color:#15351f}
+.hero .ball{font-size:58px}.hero h2{margin:0;font-size:30px}
+#gameCanvas{width:100%;height:auto;display:block;border-radius:14px;background:#65bd4e;touch-action:none}
+.hidden{display:none!important}.muted{color:#b8d2c2;font-size:13px}
+.levelgrid,.shopgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.item{background:#1b4635;border:1px solid #477357;border-radius:13px;padding:12px}
+.item button{width:100%;margin-top:8px}.item .emoji{font-size:35px;text-align:center}
+#message{text-align:center;font-weight:800;padding:6px}
+@media(orientation:portrait) and (max-width:700px){#rotate{display:block}#gameCanvas{max-height:52vh}}
+@media(orientation:landscape){main{padding:10px 18px;gap:8px}#gameCanvas{max-height:68vh;width:auto;max-width:100%;margin:auto}.hero{padding:12px}.hero .ball{font-size:38px}.hero h2{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="sub">ARCADE FOOTBALL GAME</div><h1>⚽ FOOTBALL GOLF</h1></div><div class="coins">🪙 <span id="coins">100</span></div></header>
+<section id="home" class="panel">
+ <div class="hero"><div class="ball">⚽</div><h2>KICK IT IN!</h2><b>AIM • PULL BACK • RELEASE • SCORE</b></div>
+ <button class="primary" style="width:100%;margin-top:12px;font-size:19px" id="play">▶ PLAY</button>
+ <div class="row" style="margin-top:8px"><button class="secondary" id="levelsBtn">🗺️ Levels</button><button class="secondary" id="shopBtn">🛒 Shop</button></div>
+ <div class="row" style="margin-top:8px"><button class="secondary" id="customBtn">🎨 Customise</button><button class="secondary" id="statsBtn">📊 Stats</button></div>
+ <p class="muted" style="text-align:center">Install this app on your home screen to play anytime.</p>
+</section>
+<section id="game" class="panel hidden">
+ <div class="row" style="align-items:center"><div><b id="levelTitle">LEVEL 1</b><div class="muted" id="world">GREEN STADIUM</div></div><div style="text-align:right">⛳ <b id="shots">0</b>/<span id="maxShots">5</span></div><button class="secondary" id="pause">Ⅱ</button></div>
+ <canvas id="field" width="720" height="440"></canvas>
+ <div class="row"><button class="secondary" id="restart">↻ Restart</button><button class="secondary" id="homeBtn">⌂ Menu</button></div>
+ <div class="muted" style="text-align:center">Drag backwards from the ball, then release to shoot.</div>
+</section>
+<section id="levels" class="panel hidden"><div class="row"><b>🗺️ Level Path</b><button class="secondary back">Back</button></div><div id="levelCards" class="levelgrid"></div></section>
+<section id="shop" class="panel hidden"><div class="row"><b>🛒 Football Shop</b><button class="secondary back">Back</button></div><div id="shopItems" class="shopgrid"></div></section>
+<section id="custom" class="panel hidden"><div class="row"><b>🎨 Customise</b><button class="secondary back">Back</button></div><div id="ownedItems" class="shopgrid"></div></section>
+<section id="stats" class="panel hidden"><div class="row"><b>📊 Stats</b><button class="secondary back">Back</button></div><div id="statsText"></div></section>
+<section id="result" class="panel hidden"><div id="resultIcon" style="font-size:42px;text-align:center">🏆</div><h2 id="resultTitle" style="text-align:center">GOAL!</h2><p id="resultText" style="text-align:center"></p><div class="row"><button class="primary" id="next">Next</button><button class="secondary" id="retry">Retry</button><button class="secondary" id="resultHome">Menu</button></div></section>
+<div id="message" class="muted"></div>
+<div id="rotate" class="muted hidden">For the best experience, turn your phone sideways ↻</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const courses=[
+{name:"First Kick",world:"GREEN STADIUM",max:5,start:[105,220],goal:[630,220],walls:[],blocks:[],moving:[]},
+{name:"The S-Bend",world:"GREEN STADIUM",max:6,start:[100,220],goal:[630,220],walls:[[270,40,24,135],[430,265,24,135]],blocks:[[350,115,38,38]],moving:[]},
+{name:"Keeper Trouble",world:"GREEN STADIUM",max:7,start:[100,220],goal:[630,220],walls:[[300,0,22,155],[300,285,22,155]],blocks:[],moving:[[500,130,24,180]]},
+{name:"Moving Maze",world:"BEACH WORLD",max:7,start:[100,220],goal:[630,220],walls:[[240,0,22,160],[440,280,22,160]],blocks:[[340,90,42,42]],moving:[[350,300,110,18]]},
+{name:"Final Whistle",world:"BEACH WORLD",max:8,start:[100,220],goal:[630,220],walls:[[240,0,22,145],[420,295,22,145]],blocks:[[330,205,44,44]],moving:[[520,80,20,180],[370,300,120,18]]}
+];
+const balls=[{name:"Classic",emoji:"⚽",rarity:"Common",price:0,color:"#fff"},{name:"Lime Pop",emoji:"🟢",rarity:"Uncommon",price:80,color:"#a8ef42"},{name:"Ocean",emoji:"🔵",rarity:"Rare",price:160,color:"#48b9ef"},{name:"Galaxy",emoji:"🌌",rarity:"Epic",price:300,color:"#bd8cff"},{name:"Golden Boot",emoji:"🌟",rarity:"Legendary",price:550,color:"#ffd34e"},{name:"Neon Star",emoji:"💫",rarity:"Epic",price:380,color:"#ff73d1"},{name:"Beach Ball",emoji:"🏖️",rarity:"Limited Edition",price:220,color:"#ffb45e"}];
+let save={coins:100,unlocked:1,owned:[0],equipped:0,holes:0,shots:0,ones:0};
+try{save={...save,...JSON.parse(localStorage.getItem("footballGolfSave")||"{}")}}catch(e){}
+function persist(){$("coins").textContent=save.coins;localStorage.setItem("footballGolfSave",JSON.stringify(save))}
+persist();
+let current=0,shot=0,ball={x:0,y:0,vx:0,vy:0,r:13},drag=null,active=false,paused=false,raf=0,last=0;
+const c=$("field"),ctx=c.getContext("2d");
+function screen(id){["home","game","levels","shop","custom","stats","result"].forEach(x=>$(x).classList.add("hidden"));$(id).classList.remove("hidden")}
+function start(i=0){current=i;let l=courses[i];shot=0;ball={x:l.start[0],y:l.start[1],vx:0,vy:0,r:13};drag=null;active=true;paused=false;$("levelTitle").textContent=`LEVEL ${i+1} · ${l.name.toUpperCase()}`;$("world").textContent=l.world;$("shots").textContent=0;$("maxShots").textContent=l.max;screen("game");cancelAnimationFrame(raf);last=0;raf=requestAnimationFrame(loop)}
+function draw(t=0){let l=courses[current];ctx.clearRect(0,0,720,440);ctx.fillStyle=current>=3?"#d8c47a":"#65bd4e";ctx.fillRect(0,0,720,440);ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=3;ctx.strokeRect(18,18,684,404);ctx.beginPath();ctx.moveTo(360,18);ctx.lineTo(360,422);ctx.stroke();ctx.beginPath();ctx.arc(360,220,65,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(l.goal[0]-7,l.goal[1]-44,14,88);ctx.fillStyle="#286b3b";ctx.fillRect(22,l.goal[1]-45,18,90);
+ l.walls.forEach(a=>{ctx.fillStyle="#8c684a";ctx.fillRect(...a);ctx.fillStyle="#b88a60";ctx.fillRect(a[0]+4,a[1]+4,a[2]-8,a[3]-8)});l.blocks.forEach(a=>{ctx.fillStyle="#e3a83f";ctx.beginPath();ctx.arc(a[0]+a[2]/2,a[1]+a[3]/2,a[2]/2,0,Math.PI*2);ctx.fill();ctx.font="20px sans-serif";ctx.fillText("🛡️",a[0]+4,a[1]+28)});l.moving.forEach((a,j)=>{let y=a[1]+Math.sin(t/700+j)*35;ctx.fillStyle="#e34f55";ctx.fillRect(a[0],y,a[2],a[3])});
+ ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r+3,0,Math.PI*2);ctx.fillStyle="rgba(0,0,0,.2)";ctx.fill();ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=balls[save.equipped].color;ctx.fill();ctx.strokeStyle="#183c2c";ctx.lineWidth=2;ctx.stroke();ctx.font="16px sans-serif";ctx.textAlign="center";ctx.fillStyle="#173b30";ctx.fillText(balls[save.equipped].emoji,ball.x,ball.y+6);if(drag){ctx.beginPath();ctx.moveTo(ball.x,ball.y);ctx.lineTo(drag.x,drag.y);ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.setLineDash([8,7]);ctx.stroke();ctx.setLineDash([])}ctx.textAlign="left"}
+function hit(x,y,w,h){return ball.x+ball.r>x&&ball.x-ball.r<x+w&&ball.y+ball.r>y&&ball.y-ball.r<y+h}
+function loop(t){if(!active||paused)return;let dt=Math.min((t-last||16)/16,2);last=t;if(Math.hypot(ball.vx,ball.vy)>.12){let ox=ball.x,oy=ball.y;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vx*=Math.pow(.985,dt);ball.vy*=Math.pow(.985,dt);if(ball.x<35||ball.x>685){ball.x=ox;ball.vx*=-.65}if(ball.y<30||ball.y>410){ball.y=oy;ball.vy*=-.65}let l=courses[current];l.walls.forEach(a=>{if(hit(...a)){ball.x=ox;ball.y=oy;ball.vx*=-.65;ball.vy*=-.65}});l.blocks.forEach(a=>{if(hit(...a)){ball.x=ox;ball.y=oy;ball.vx*=-.75;ball.vy*=-.75}});l.moving.forEach((a,j)=>{if(hit(a[0],a[1]+Math.sin(t/700+j)*35,a[2],a[3])){ball.x=ox;ball.y=oy;ball.vx*=-.8;ball.vy*=-.8}});if(Math.hypot(ball.x-l.goal[0],ball.y-l.goal[1])<28){finish(true);return}}if(Math.hypot(ball.vx,ball.vy)<.12)ball.vx=ball.vy=0;draw(t);raf=requestAnimationFrame(loop)}
+function finish(ok){active=false;cancelAnimationFrame(raf);screen("result");if(ok){save.holes++;if(shot===1)save.ones++;let reward=20+(shot===1?10:0);save.coins+=reward;save.unlocked=Math.max(save.unlocked,Math.min(courses.length,current+2));persist();$("resultIcon").textContent="🏆";$("resultTitle").textContent="GOOOAL!";$("resultText").textContent=`Finished in ${shot} shot(s)! +${reward} coins · ${shot<=3?"⭐⭐⭐":"⭐⭐"}`;$("next").classList.toggle("hidden",current===courses.length-1)}else{$("resultIcon").textContent="😵";$("resultTitle").textContent="OUT OF SHOTS";$("resultText").textContent="No shots left. Give it another go!";$("next").classList.add("hidden")}}
+function shoot(){if(!drag)return;let dx=ball.x-drag.x,dy=ball.y-drag.y,p=Math.hypot(dx,dy);drag=null;if(p<8){draw();return}shot++;save.shots++;$("shots").textContent=shot;if(shot>courses[current].max){finish(false);return}let speed=Math.min(13,p*.115);ball.vx=dx/(p||1)*speed;ball.vy=dy/(p||1)*speed;draw()}
+function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*440/r.height}}
+c.addEventListener("pointerdown",e=>{if(!active||paused||ball.vx||ball.vy)return;let p=pos(e);if(Math.hypot(p.x-ball.x,p.y-ball.y)<38){drag=p;c.setPointerCapture(e.pointerId);draw()}});c.addEventListener("pointermove",e=>{if(drag){drag=pos(e);draw()}});c.addEventListener("pointerup",()=>{if(drag)shoot()});
+$("play").onclick=()=>start(0);$("homeBtn").onclick=()=>{active=false;screen("home")};$("restart").onclick=()=>start(current);$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶":"Ⅱ";if(paused){active=false;screen("result");$("resultIcon").textContent="⏸️";$("resultTitle").textContent="PAUSED";$("resultText").textContent="Game paused."; $("next").classList.add("hidden")}else{screen("game");active=true;last=0;raf=requestAnimationFrame(loop)}};
+$("levelsBtn").onclick=()=>{screen("levels");$("levelCards").innerHTML="";courses.forEach((l,i)=>{let b=document.createElement("button");b.className="item";b.disabled=i>=save.unlocked;b.innerHTML=`${i>=save.unlocked?"🔒":"⚽"}<br><b>Level ${i+1}</b><br><small>${l.name}</small>`;b.onclick=()=>start(i);$("levelCards").append(b)})};
+$("shopBtn").onclick=()=>{screen("shop");$("shopItems").innerHTML="";balls.forEach((b,i)=>{let d=document.createElement("div");d.className="item";d.innerHTML=`<div class="emoji">${b.emoji}</div><b>${b.name}</b><div class="muted">${b.rarity}</div><div>🪙 ${b.price}</div>`;let btn=document.createElement("button");btn.className="primary";btn.textContent=save.owned.includes(i)?"Owned":"Buy";btn.disabled=save.owned.includes(i);btn.onclick=()=>{if(save.coins<b.price)return alert("Not enough coins yet!");if(confirm(`Buy ${b.name} for ${b.price} coins?`)){save.coins-=b.price;save.owned.push(i);persist();$("shopBtn").click()}};d.append(btn);$("shopItems").append(d)})};
+$("customBtn").onclick=()=>{screen("custom");$("ownedItems").innerHTML="";save.owned.forEach(i=>{let b=document.createElement("button");b.className="item";b.textContent=balls[i].emoji+" "+balls[i].name+(save.equipped===i?" ✓":"");b.onclick=()=>{save.equipped=i;persist();$("customBtn").click()};$("ownedItems").append(b)})};
+$("statsBtn").onclick=()=>{screen("stats");$("statsText").innerHTML=`<div class="item">Holes completed: <b>${save.holes}</b></div><div class="item">Shots taken: <b>${save.shots}</b></div><div class="item">Hole-in-ones: <b>${save.ones}</b></div><div class="item">Coins: <b>${save.coins}</b></div>`};
+document.querySelectorAll(".back").forEach(b=>b.onclick=()=>screen("home"));$("next").onclick=()=>start(Math.min(current+1,courses.length-1));$("retry").onclick=()=>start(current);$("resultHome").onclick=()=>screen("home");
+window.addEventListener("orientationchange",()=>{$("rotate").classList.toggle("hidden",innerWidth>innerHeight)});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
+</body></html>
